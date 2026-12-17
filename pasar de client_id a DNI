@@ -1,0 +1,7 @@
+SELECT DISTINCT
+  client_id,
+  tipo_documento,
+  nro_documento AS dni,
+  cuil
+FROM `teco-prod-ds-ppay-199b.Nuevo_Modelo.parque_clientes_fintech`
+WHERE client_id = 'PEGAR_CLIENT_ID_ACA';

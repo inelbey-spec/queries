@@ -13,6 +13,7 @@ popup AS (
     'PPAY_POPUP_CU_TARJETA_CARRITO_B_F2_NUEVOS'
   )
     AND impacto_valido = 1
+    AND DATE(creacion_fecha_dt) BETWEEN DATE '2026-12-01' AND DATE '2026-12-31'
   GROUP BY client_id
 ),
 banner AS (
@@ -29,6 +30,7 @@ banner AS (
     'PPAY_BANNER_LG_CU_TARJETA_CARRITO_B_F2_NUEVOS'
   )
     AND impacto_valido = 1
+    AND DATE(creacion_fecha_dt) BETWEEN DATE '2026-12-01' AND DATE '2026-12-31'
   GROUP BY client_id
 ),
 push AS (
@@ -58,6 +60,7 @@ push AS (
     'PPAY_Adopcion_TARJ_PED-TARJ_PUSH_TJ_CARRITO_A_AR_F2',
     'PPAY_Adopcion_TARJ_PED-TARJ_PUSH_TJ_CARRITO_B_AR_F2'
   )
+    AND DATE(creacion_fecha_dt) BETWEEN DATE '2026-12-01' AND DATE '2026-12-31'
   GROUP BY client_id
 ),
 card_activation AS (
@@ -79,7 +82,7 @@ convertidos AS (
   FROM popup p
   JOIN card_activation v
     ON v.client_id = p.client_id
-   AND v.tipo_tarjeta = 'FIS'
+   AND v.tipo_tarjeta = 'VIR'
    AND v.fecha_activacion BETWEEN p.fecha_impacto AND DATE_ADD(p.fecha_impacto, INTERVAL 2 DAY)
 
   UNION DISTINCT
@@ -89,7 +92,7 @@ convertidos AS (
   FROM banner p
   JOIN card_activation v
     ON v.client_id = p.client_id
-   AND v.tipo_tarjeta = 'FIS'
+   AND v.tipo_tarjeta = 'VIR'
    AND v.fecha_activacion = p.fecha_impacto
 
   UNION DISTINCT

@@ -1,0 +1,108 @@
+WITH
+popup AS (
+  SELECT client_id, MIN(creacion_fecha_dt) AS fecha_impacto
+  FROM `teco-prod-ds-ppay-199b.agus_r.interacciones_conversion_componentes_cu_PROD_v2`
+  WHERE componente_nomenclado IN (
+    'PPAY_POPUP_CU_TARJETA_B1_A_F2_NUEVOS',
+    'PPAY_POPUP_CU_TARJETA_B1_B_F2_NUEVOS',
+    'PPAY_POPUP_CU_TARJETA_B2_A_F2_NUEVOS',
+    'PPAY_POPUP_CU_TARJETA_B2_B_F2_NUEVOS',
+    'PPAY_POPUP_CU_TARJETA_C_A_F2_NUEVOS',
+    'PPAY_POPUP_CU_TARJETA_C_B_F2_NUEVOS',
+    'PPAY_POPUP_CU_TARJETA_CARRITO_A_F2_NUEVOS',
+    'PPAY_POPUP_CU_TARJETA_CARRITO_B_F2_NUEVOS'
+  )
+    AND impacto_valido = 1
+  GROUP BY client_id
+),
+banner AS (
+  SELECT client_id, MIN(creacion_fecha_dt) AS fecha_impacto
+  FROM `teco-prod-ds-ppay-199b.agus_r.interacciones_conversion_componentes_cu_PROD_v2`
+  WHERE componente_nomenclado IN (
+    'PPAY_BANNER_LG_CU_TARJETA_B1_A_F2_NUEVOS',
+    'PPAY_BANNER_LG_CU_TARJETA_B1_B_F2_NUEVOS',
+    'PPAY_BANNER_LG_CU_TARJETA_B2_A_F2_NUEVOS',
+    'PPAY_BANNER_LG_CU_TARJETA_B2_B_F2_NUEVOS',
+    'PPAY_BANNER_LG_CU_TARJETA_C_A_F2_NUEVOS',
+    'PPAY_BANNER_LG_CU_TARJETA_C_B_F2_NUEVOS',
+    'PPAY_BANNER_LG_CU_TARJETA_CARRITO_A_F2_NUEVOS',
+    'PPAY_BANNER_LG_CU_TARJETA_CARRITO_B_F2_NUEVOS'
+  )
+    AND impacto_valido = 1
+  GROUP BY client_id
+),
+push AS (
+  SELECT
+    client_id,
+    MIN(creacion_fecha_dt) AS fecha_impacto,
+    MAX(CASE WHEN send_flg AND NOT undelivered_flg THEN 1 ELSE 0 END) AS entregado,
+    MAX(CASE WHEN impacto_valido = 1 THEN 1 ELSE 0 END) AS impacto_valido
+  FROM `teco-prod-ds-ppay-199b.agus_r.interacciones_conversion_componentes_cu_PROD_v2`
+  WHERE elemento_nombre IN (
+    'PPAY_Adopcion_TARJ_ACTVA-TJ_PUSH_TJ_B1_SEM2_A_AR_F2_NUEVOS',
+    'PPAY_Adopcion_TARJ_ACTVA-TJ_PUSH_TJ_B1_SEM2_B_AR_F2_NUEVOS',
+    'PPAY_Adopcion_TARJ_ACTVA-TJ_PUSH_TJ_B1_SEM4_A_AR_F2_NUEVOS',
+    'PPAY_Adopcion_TARJ_ACTVA-TJ_PUSH_TJ_B1_SEM4_B_AR_F2_NUEVOS',
+    'PPAY_Adopcion_TARJ_PED-TARJ_PUSH_TJ_B2_USO_TJV_SEM2_A_AR_F2_NUEVOS',
+    'PPAY_Adopcion_TARJ_PED-TARJ_PUSH_TJ_B2_USO_TJV_SEM2_B_AR_F2_NUEVOS',
+    'PPAY_Adopcion_TARJ_PED-TARJ_PUSH_TJ_B2_USO_TJV_SEM3_A_AR_F2_NUEVOS',
+    'PPAY_Adopcion_TARJ_PED-TARJ_PUSH_TJ_B2_USO_TJV_SEM3_B_AR_F2_NUEVOS',
+    'PPAY_Adopcion_TARJ_PED-TARJ_PUSH_TJ_B2_AMBOS_SEM4_A_AR_F2_NUEVOS',
+    'PPAY_Adopcion_TARJ_PED-TARJ_PUSH_TJ_B2_AMBOS_SEM4_B_AR_F2_NUEVOS',
+    'PPAY_Adopcion_TARJ_PED-TARJ_PUSH_TJ_B2_NO_USO_TJV_SEM2_A_AR_F2_NUEVOS',
+    'PPAY_Adopcion_TARJ_PED-TARJ_PUSH_TJ_B2_NO_USO_TJV_SEM2_B_AR_F2_NUEVOS',
+    'PPAY_Adopcion_TARJ_PED-TARJ_PUSH_TJ_C_SEM2_A_AR_F2_NUEVOS',
+    'PPAY_Adopcion_TARJ_PED-TARJ_PUSH_TJ_C_SEM2_B_AR_F2_NUEVOS',
+    'PPAY_Adopcion_TARJ_PED-TARJ_PUSH_TJ_C_SEM4_A_AR_F2_NUEVOS',
+    'PPAY_Adopcion_TARJ_PED-TARJ_PUSH_TJ_C_SEM4_B_AR_F2_NUEVOS',
+    'PPAY_Adopcion_TARJ_PED-TARJ_PUSH_TJ_CARRITO_A_AR_F2',
+    'PPAY_Adopcion_TARJ_PED-TARJ_PUSH_TJ_CARRITO_B_AR_F2'
+  )
+  GROUP BY client_id
+),
+card_activation AS (
+  SELECT c.client_id, t.fecha_activacion, t.tipo_tarjeta
+  FROM `teco-prod-edw-5e1b.ue4_ppay_pub.dm_fintech_clients_vw` c
+  JOIN `teco-prod-edw-5e1b.ue4_ppay_pub.dm_application_user_vw` u ON c.client_id = u.user_id
+  JOIN `teco-prod-edw-5e1b.ue4_ppay_pub.dm_cuenta_vw` cu ON u.cuenta_owner = cu.objectid
+  JOIN `teco-prod-edw-5e1b.ue4_ppay_pub.dm_cuenta_tarjeta_vw` ct ON cu.objectid = ct.cuenta_owner
+  JOIN `teco-prod-edw-5e1b.ue4_ppay_pub.dm_cuenta_tarjeta_habiente` cth ON ct.objectid = cth.cuenta_tarjeta
+  JOIN `teco-prod-edw-5e1b.ue4_ppay_pub.dm_tarjeta_vw` t ON cth.objectid = t.cuenta_tarjeta_habiente
+  WHERE t.fecha_activacion IS NOT NULL
+    AND t.tipo_tarjeta IN ('FIS', 'VIR')
+    AND t.mercado = 'AR'
+    AND c.mercado IN ('AR', '')
+),
+convertidos AS (
+  -- Pop Up: FIS, hasta 48 hs después del impacto
+  SELECT p.client_id
+  FROM popup p
+  JOIN card_activation v
+    ON v.client_id = p.client_id
+   AND v.tipo_tarjeta = 'FIS'
+   AND v.fecha_activacion BETWEEN p.fecha_impacto AND DATE_ADD(p.fecha_impacto, INTERVAL 2 DAY)
+
+  UNION DISTINCT
+
+  -- Banner LG: FIS, mismo día
+  SELECT p.client_id
+  FROM banner p
+  JOIN card_activation v
+    ON v.client_id = p.client_id
+   AND v.tipo_tarjeta = 'FIS'
+   AND v.fecha_activacion = p.fecha_impacto
+
+  UNION DISTINCT
+
+  -- Push: VIR hasta 2 días, solo entregados con impacto válido
+  SELECT p.client_id
+  FROM push p
+  JOIN card_activation v
+    ON v.client_id = p.client_id
+   AND v.tipo_tarjeta = 'VIR'
+   AND v.fecha_activacion BETWEEN p.fecha_impacto AND DATE_ADD(p.fecha_impacto, INTERVAL 2 DAY)
+  WHERE p.entregado = 1
+    AND p.impacto_valido = 1
+)
+SELECT COUNT(DISTINCT client_id) AS usuarios_unicos_convertidos_campania
+FROM convertidos;
